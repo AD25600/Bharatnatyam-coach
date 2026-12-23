@@ -7,6 +7,9 @@ The math is unchanged — only the loading pattern changed
 (loaded once at import time instead of once per Colab session).
 """
 
+from threading import Lock
+from types import SimpleNamespace
+
 import numpy as np
 import mediapipe as mp
 from mediapipe.tasks import python
@@ -56,6 +59,10 @@ def _load_pose_landmarker():
 # Module-level singleton — loaded once when the backend process starts.
 _pose_landmarker = _load_pose_landmarker()
 
+# Requests run in worker threads but share the landmarker above, so only
+# one thread may use it at a time.
+_pose_landmarker_lock = Lock()
+
 
 def calculate_angle(a, b, c):
     """
@@ -80,11 +87,22 @@ def calculate_angle(a, b, c):
     return angle
 
 
-def compute_joint_angles(landmarks):
+def compute_joint_angles(landmarks, image_width, image_height):
     """
     Given 33 pose landmarks, returns a dict of the 8 standard
-    joint angles. Identical logic to your Colab implementation.
+    joint angles.
+
+    MediaPipe normalizes x by image width and y by image height, so
+    x is rescaled by the aspect ratio first: otherwise the same pose
+    gives different angles in portrait and landscape photos. Square
+    images (like the 224x224 training set) are unaffected, so the
+    trained model and pose stats remain valid.
     """
+    aspect_ratio = image_width / image_height
+    landmarks = [
+        SimpleNamespace(x=lm.x * aspect_ratio, y=lm.y) for lm in landmarks
+    ]
+
     angles = {}
     angles["left elbow"] = calculate_angle(
         landmarks[LEFT_SHOULDER], landmarks[LEFT_ELBOW], landmarks[LEFT_WRIST]
@@ -143,7 +161,8 @@ def detect_landmarks(image_bgr):
     image_rgb = cv2.cvtColor(image_bgr, cv2.COLOR_BGR2RGB)
     mp_image = mp.Image(image_format=mp.ImageFormat.SRGB, data=image_rgb)
 
-    result = _pose_landmarker.detect(mp_image)
+    with _pose_landmarker_lock:
+        result = _pose_landmarker.detect(mp_image)
 
     if not result.pose_landmarks:
         return None
