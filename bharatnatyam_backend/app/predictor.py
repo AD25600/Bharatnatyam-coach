@@ -109,8 +109,9 @@ def predict_image(image):
                         "were not clearly visible in the image.",
         }
 
-    # 1. Joint angles (unchanged calculation)
-    joint_angles = compute_joint_angles(landmarks)
+    # 1. Joint angles, corrected for the photo's aspect ratio
+    height, width = image.shape[:2]
+    joint_angles = compute_joint_angles(landmarks, width, height)
     angle_row = pd.Series(joint_angles)
 
     # 2. Random Forest prediction using the pre-trained, pre-loaded model
