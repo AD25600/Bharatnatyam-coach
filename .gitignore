@@ -10,9 +10,6 @@ __pycache__/
 # Dataset
 *.csv
 
-# Trained model artifacts
-*.joblib
-
 # Environment files
 .env
 
