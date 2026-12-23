@@ -10,7 +10,8 @@ const API_BASE = config.apiBaseUrl;
  * JSON response exactly as predictor.predict_image() produces it:
  *   { success, pose, accuracy, incorrect_joints, total_joints,
  *     worst_body_parts, feedback, deviations, image (base64 jpg) }
- * or, on a rejected frame: { success: false, message }.
+ * or, on a rejected frame: { success: false, message, invalidImage }, where
+ * invalidImage is true if the file couldn't be read as an image at all.
  */
 export async function analyzePose(fileOrBlob, { signal } = {}) {
   if (!(fileOrBlob instanceof Blob)) {
@@ -63,7 +64,11 @@ export async function analyzePose(fileOrBlob, { signal } = {}) {
   // 400 (bad image) and 422 (no pose detected) both come back as JSON
   // with success: false — let the caller show payload.message.
   if (!response.ok && payload && typeof payload.success !== "undefined") {
-    return { ...payload, message: payload.message || "The pose couldn't be read from this image." };
+    return {
+      ...payload,
+      message: payload.message || "The pose couldn't be read from this image.",
+      invalidImage: response.status === 400,
+    };
   }
   if (!response.ok) {
     throw new Error(`Pose server error (${response.status}).`);

@@ -49,7 +49,7 @@ function SlowServerHint() {
   return <p className="result-panel__hint">Still working — the server may be waking up, this can take up to a minute.</p>;
 }
 
-export default function ResultStage({ result, error, loading, onRetry, onReset }) {
+export default function ResultStage({ result, error, loading, mirrored, onRetry, onReset }) {
   if (loading) {
     return (
       <section className="panel result-panel result-panel--empty" aria-live="polite" aria-busy="true">
@@ -65,11 +65,24 @@ export default function ResultStage({ result, error, loading, onRetry, onReset }
   );
 
   if (error) {
-    return <EmptyState live="assertive" title="Couldn't read that frame" body={error} actions={retryButton} />;
+    return <EmptyState live="assertive" title="Couldn't get a reading" body={error} actions={retryButton} />;
   }
 
   if (!result) {
     return <EmptyState live="polite" body="Your reading will appear here once you analyze a pose." />;
+  }
+
+  if (!result.success && result.invalidImage) {
+    return (
+      <EmptyState
+        live="assertive"
+        title="Couldn't open that image"
+        body="The file may be damaged or in an unsupported format. Please use a JPG, PNG or WebP photo."
+        actions={
+          <button type="button" className="btn btn--ghost" onClick={onReset}>Choose a different frame</button>
+        }
+      />
+    );
   }
 
   if (!result.success) {
@@ -122,7 +135,7 @@ export default function ResultStage({ result, error, loading, onRetry, onReset }
             <img
               src={`data:image/jpeg;base64,${result.image}`}
               alt={`Highlighted pose analysis for ${toTitle(result.pose)}`}
-              className="result-columns__image"
+              className={`result-columns__image ${mirrored ? "is-mirrored" : ""}`}
             />
           ) : (
             <div className="result-columns__image result-columns__image--missing">Annotated image unavailable</div>

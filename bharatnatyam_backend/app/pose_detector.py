@@ -7,6 +7,7 @@ The math is unchanged — only the loading pattern changed
 (loaded once at import time instead of once per Colab session).
 """
 
+from threading import Lock
 from types import SimpleNamespace
 
 import numpy as np
@@ -57,6 +58,10 @@ def _load_pose_landmarker():
 
 # Module-level singleton — loaded once when the backend process starts.
 _pose_landmarker = _load_pose_landmarker()
+
+# Requests run in worker threads but share the landmarker above, so only
+# one thread may use it at a time.
+_pose_landmarker_lock = Lock()
 
 
 def calculate_angle(a, b, c):
@@ -156,7 +161,8 @@ def detect_landmarks(image_bgr):
     image_rgb = cv2.cvtColor(image_bgr, cv2.COLOR_BGR2RGB)
     mp_image = mp.Image(image_format=mp.ImageFormat.SRGB, data=image_rgb)
 
-    result = _pose_landmarker.detect(mp_image)
+    with _pose_landmarker_lock:
+        result = _pose_landmarker.detect(mp_image)
 
     if not result.pose_landmarks:
         return None

@@ -10,6 +10,9 @@ const TIPS = ["Whole body in frame, head to ankles", "Bright, even lighting", "F
 export default function DemoPage() {
   const [imageBlob, setImageBlob] = useState(null);
   const [previewUrl, setPreviewUrl] = useState(null);
+  // Webcam frames are shown mirrored, like the live view. The image sent for
+  // analysis is not flipped, so left/right joints stay correct.
+  const [mirrored, setMirrored] = useState(false);
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState(null);
   const [error, setError] = useState(null);
@@ -25,10 +28,11 @@ export default function DemoPage() {
   // Cancel an in-flight request if the user leaves the page.
   useEffect(() => () => requestRef.current?.abort(), []);
 
-  function handleImageReady(blob, url) {
+  function handleImageReady(blob, url, { mirrored = false } = {}) {
     requestRef.current?.abort();
     setImageBlob(blob);
     setPreviewUrl(url);
+    setMirrored(mirrored);
     setResult(null);
     setError(null);
     setLoading(false);
@@ -87,6 +91,7 @@ export default function DemoPage() {
       <InputStage
         onImageReady={handleImageReady}
         previewUrl={previewUrl}
+        mirrored={mirrored}
         onClear={handleClear}
         onAnalyze={handleAnalyze}
         loading={loading}
@@ -94,6 +99,7 @@ export default function DemoPage() {
       />
       <ResultStage
         result={result}
+        mirrored={mirrored}
         error={error}
         loading={loading}
         onRetry={imageBlob ? () => handleAnalyze() : null}

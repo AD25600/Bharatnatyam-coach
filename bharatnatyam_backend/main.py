@@ -41,11 +41,16 @@ app.add_middleware(
 
 
 @app.post("/predict")
-async def predict(file: UploadFile = File(...)):
-    contents = await file.read()
+def predict(file: UploadFile = File(...)):
+    # Plain `def` (not async) so FastAPI runs this slow work in a worker
+    # thread and the server stays responsive to other users.
+    contents = file.file.read()
 
-    npimg = np.frombuffer(contents, np.uint8)
-    image = cv2.imdecode(npimg, cv2.IMREAD_COLOR)
+    # cv2.imdecode raises on empty input, so treat it as an invalid image.
+    image = None
+    if contents:
+        npimg = np.frombuffer(contents, np.uint8)
+        image = cv2.imdecode(npimg, cv2.IMREAD_COLOR)
 
     if image is None:
         return JSONResponse(

@@ -1,9 +1,14 @@
-mediapipe
-opencv-python-headless
-numpy
-pandas
-scikit-learn
-joblib
-fastapi
-uvicorn
-python-multipart
+# Versions are pinned so every install matches what the app was tested with.
+# scikit-learn must match the version that trained random_forest_model.joblib
+# (other versions may fail to load it). If you change it, rerun train_model.py.
+scikit-learn==1.9.0
+joblib==1.6.0
+numpy==2.4.6
+pandas==3.1.2
+mediapipe==1.5.0
+# mediapipe already depends on this OpenCV build. Don't add
+# opencv-python-headless next to it: both install the same cv2 folder.
+opencv-contrib-python==5.1.0.95
+fastapi==0.168.4
+uvicorn==0.58.0
+python-multipart==0.0.37

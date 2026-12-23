@@ -13,9 +13,10 @@ const FOOTER_LINKS = [
 
 // Shared shell for every page: header, page content, footer.
 export default function SiteLayout() {
-  const { pathname, hash } = useLocation();
+  const { pathname, hash, key } = useLocation();
 
-  // Scroll to #section links, otherwise to the top on page change.
+  // Scroll to #section links, otherwise to the top on page change. `key`
+  // changes on every click, so re-clicking the current link scrolls again.
   useEffect(() => {
     if (hash) {
       // Wait a frame so the target section exists after a page switch.
@@ -25,7 +26,7 @@ export default function SiteLayout() {
     } else {
       window.scrollTo(0, 0);
     }
-  }, [pathname, hash]);
+  }, [pathname, hash, key]);
 
   return (
     <div className="app">

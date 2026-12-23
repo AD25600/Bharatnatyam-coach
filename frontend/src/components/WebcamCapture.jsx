@@ -9,6 +9,7 @@ export default function WebcamCapture({ onCapture }) {
   const [error, setError] = useState(null);
   const [ready, setReady] = useState(false);
   const [countdown, setCountdown] = useState(null);
+  const [attempt, setAttempt] = useState(0); // bumped by "Try again"
 
   useEffect(() => {
     let cancelled = false;
@@ -55,10 +56,19 @@ export default function WebcamCapture({ onCapture }) {
       if (timerRef.current) {
         clearTimeout(timerRef.current);
         clearInterval(timerRef.current);
+        timerRef.current = null;
       }
       streamRef.current?.getTracks().forEach((t) => t.stop());
     };
-  }, []);
+  }, [attempt]);
+
+  function retry() {
+    setError(null);
+    setReady(false);
+    setCountdown(null);
+    captureStartedRef.current = false;
+    setAttempt((n) => n + 1);
+  }
 
   function capture() {
     if (captureStartedRef.current) return;
@@ -118,7 +128,16 @@ export default function WebcamCapture({ onCapture }) {
   }
 
   if (error) {
-    return <p className="input-stage__error" role="alert">{error}</p>;
+    // Retrying can't help if the browser has no camera support at all.
+    const canRetry = Boolean(navigator.mediaDevices?.getUserMedia);
+    return (
+      <div className="webcam-error">
+        <p className="input-stage__error" role="alert">{error}</p>
+        {canRetry && (
+          <button type="button" className="btn btn--ghost" onClick={retry}>Try again</button>
+        )}
+      </div>
+    );
   }
 
   return (

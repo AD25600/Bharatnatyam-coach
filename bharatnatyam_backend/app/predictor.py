@@ -134,7 +134,8 @@ def predict_image(image):
 
     return {
         "success": True,
-        "pose": predicted_pose,
+        # str() so numeric pose labels can be returned as JSON too
+        "pose": str(predicted_pose),
         "accuracy": accuracy,
         "incorrect_joints": incorrect_joints,
         "total_joints": total_joints,

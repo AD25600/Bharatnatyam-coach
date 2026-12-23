@@ -5,11 +5,19 @@ import { config } from "../config";
 
 const MAX_BYTES = config.maxUploadMb * 1024 * 1024;
 
-export default function InputStage({ onImageReady, previewUrl, onClear, onAnalyze, loading, disabled }) {
+export default function InputStage({ onImageReady, previewUrl, mirrored, onClear, onAnalyze, loading, disabled }) {
   const [mode, setMode] = useState("upload");
   const [dragOver, setDragOver] = useState(false);
   const [fileError, setFileError] = useState(null);
   const fileInputRef = useRef(null);
+
+  // Switching source drops the current photo so the new source can show.
+  function switchMode(nextMode) {
+    if (nextMode === mode) return;
+    setMode(nextMode);
+    setFileError(null);
+    if (previewUrl) onClear();
+  }
 
   function handleFiles(files) {
     const file = files?.[0];
@@ -42,7 +50,7 @@ export default function InputStage({ onImageReady, previewUrl, onClear, onAnalyz
           role="tab"
           aria-selected={mode === "upload"}
           className={`tab ${mode === "upload" ? "tab--active" : ""}`}
-          onClick={() => { setMode("upload"); setFileError(null); }}
+          onClick={() => switchMode("upload")}
           disabled={loading}
         >
           <Icon name="upload" size={16} /> Upload image
@@ -51,7 +59,7 @@ export default function InputStage({ onImageReady, previewUrl, onClear, onAnalyz
           role="tab"
           aria-selected={mode === "webcam"}
           className={`tab ${mode === "webcam" ? "tab--active" : ""}`}
-          onClick={() => { setMode("webcam"); setFileError(null); }}
+          onClick={() => switchMode("webcam")}
           disabled={loading}
         >
           <Icon name="camera" size={16} /> Use webcam
@@ -101,8 +109,8 @@ export default function InputStage({ onImageReady, previewUrl, onClear, onAnalyz
 
       {mode === "webcam" && !previewUrl && (
         <WebcamCapture
-          onCapture={(blob, dataUrl) => {
-            onImageReady(blob, dataUrl);
+          onCapture={(blob, url) => {
+            onImageReady(blob, url, { mirrored: true });
             onAnalyze(blob);
           }}
         />
@@ -113,7 +121,7 @@ export default function InputStage({ onImageReady, previewUrl, onClear, onAnalyz
           <img
             src={previewUrl}
             alt="Selected pose, ready to analyze"
-            className="preview__image"
+            className={`preview__image ${mirrored ? "is-mirrored" : ""}`}
             onError={() => {
               onClear();
               setFileError("That image couldn't be displayed — it may be corrupted or in an unsupported format.");

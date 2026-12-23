@@ -6,13 +6,21 @@ logic lives here.
 
 ## Run it
 
+**Windows:** double-click `start.bat`. You need Python 3.11+ and Node.js
+installed. The first run downloads the packages and can take several minutes;
+after that it just starts the app and opens it in your browser. Close the
+window to stop.
+
+**Manually, or on Mac/Linux:**
+
 ```bash
+cd frontend
 npm install
 cp .env.example .env   # adjust VITE_API_URL if your backend isn't on :8000
 npm run dev
 ```
 
-Then make sure the backend is running separately:
+Then, in a second terminal opened in the project root, start the backend:
 
 ```bash
 cd bharatnatyam_backend
@@ -32,16 +40,14 @@ for local dev, so nothing needs setting locally.
 
 - New → Blueprint → pick this repo (uses `render.yaml`), or create a Python
   web service with root `bharatnatyam_backend`, build
-  `pip install -r requirements.txt`, start
+  `pip install -r requirements.txt && pip uninstall -y opencv-contrib-python && pip install --no-deps opencv-python-headless==5.1.0.95`,
+  start
   `uvicorn main:app --host 0.0.0.0 --port $PORT`. Python 3.11 is pinned
   (mediapipe doesn't support the newest Python versions).
 - Set `ALLOWED_ORIGINS` to your frontend URL, e.g. `https://your-app.vercel.app`.
 - **Model files:** `random_forest_model.joblib` and `pose_stats.joblib` are
-  git-ignored, but the server needs them in `bharatnatyam_backend/models/`.
-  Either force-add them on the branch you deploy
-  (`git add -f bharatnatyam_backend/models/*.joblib`), or host them somewhere
-  (e.g. a GitHub release) and download them in the build command:
-  `pip install -r requirements.txt && curl -L -o models/random_forest_model.joblib <url> && curl -L -o models/pose_stats.joblib <url>`.
+  committed in `bharatnatyam_backend/models/`, so there's nothing to upload.
+  They only load with the scikit-learn version pinned in `requirements.txt`.
 - Free Render instances sleep when idle; the first request can take ~1 min.
   The UI shows a "server may be waking up" note and times out after 90s.
 
